@@ -27,7 +27,6 @@ void ADC_Init(void)
 uint16_t ADC_Read(uint8_t channel)
 {
     uint16_t timeout = 0;
-
     ADMUX = (ADMUX & ~MUX_MASK) | (channel & MUX_MASK);
     ADCSRA |= (1 << ADSC);                              // Start single conversion
     while ((ADCSRA & (1 << ADSC)) && (++timeout != 0));
