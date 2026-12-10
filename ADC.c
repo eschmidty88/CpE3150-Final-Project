@@ -1,6 +1,6 @@
 #include "ADC.h"
-#include <avr/interrupt.h>
 #include <avr/io.h>
+#include <stdint.h>
 
 #define ADC_DDR DDRA
 #define ADC_PORT PORTA
