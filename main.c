@@ -82,6 +82,17 @@ ISR(TIMER0_COMPA_vect){
     }
 }
 
+void uart_off(void) {
+    _delay_ms(5); // let the last characters finish sending
+    UCSR1B = 0; // PD2/PD3 are normal pins again
+}
+
+void uart_on(void) {
+    PORTD |= (1 << PD2) | (1 << PD3); // LEDs off, TX line idles high
+    UCSR1B = (1 << RXEN1) | (1 << TXEN1); // UART takes PD2/PD3 back
+    _delay_ms(5); // let the line settle before printing
+}
+
 unsigned char Buttons_read(void){
 	return (unsigned char)(~PINA) & 0x1F;   // PA0-PA4: bits 0-4
 }
@@ -333,7 +344,7 @@ State do_loss(void)
 
 int main(void)
 {
-    UART_Init();
+    UART_Init(9600);
     ADC_Init();
     switches_init();
 	sei();
@@ -369,7 +380,7 @@ void beep_move(void) {
 void beep_invalid(void) {
     // Invalid beep
     for (uint16_t i = 0; i < 150; i++){
-        PORT |= (1<<PE4);
+        PORTE |= (1<<PE4);
         _delay_us(700);
         PORTE &= ~(1<<PE4);
         _delay_us(700);
@@ -384,8 +395,11 @@ void feedback_win(void) {
             PORTE &= ~(1<<PE4);
             _delay_us(500);
         }
+        _delay_ms(100);
     }
 
+    uart_off();
+   
     // LED Sequence
     PORTD &= ~(1 << PD0);
     _delay_ms(500);
@@ -406,15 +420,19 @@ void feedback_win(void) {
     _delay_ms(500);
     PORTD |= (1 << PD3);
     _delay_ms(500);
+    
+    uart_on();
 }
 void feedback_loss(void) {
     // Long beep
     for (uint16_t i = 0; i < 1000; i++){
-        PORT |= (1<<PE4);
+        PORTE |= (1<<PE4);
         _delay_us(700);
         PORTE &= ~(1<<PE4);
         _delay_us(700);
     }
+
+    uart_off();
 
     // Flash all LEDS
     for (uint8_t i = 0; i < 5; i++) {
@@ -425,6 +443,8 @@ void feedback_loss(void) {
         PORTE |= (1 << PE5);
         _delay_ms(250);
     }
+
+    uart_on();
 }
 
 

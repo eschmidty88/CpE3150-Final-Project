@@ -13,8 +13,8 @@
 
 #define CHANNEL_X  6         // PA6 (ADC6)
 #define CHANNEL_Y  7         // PA7 (ADC7)
-#define DEADZONE_LOW   450
-#define DEADZONE_HIGH  600
+#define DEADZONE_LOW   200
+#define DEADZONE_HIGH  475
 
 void ADC_Init(void)
 {
@@ -43,8 +43,8 @@ void ADC_Read(uint16_t *recvd_val, uint8_t channel)
 Direction joystick_read()
 {
     uint16_t adc_x, adc_y;
-    adc_x = ADC_Read(CHANNEL_X);
-    adc_y = ADC_Read(CHANNEL_Y);
+    ADC_Read(&adc_x, CHANNEL_X);
+    ADC_Read(&adc_y, CHANNEL_Y);
     if (adc_x > DEADZONE_HIGH)
     {
           return DIR_RIGHT;

@@ -1,5 +1,8 @@
 #include "UART.h"
-
+#include <avr/io.h>
+#include <stdint.h>
+#define F_CPU 16000000
+#define OSC_DIV 1
 /****** Private Constants *******/
 #define U2X_VALUE (0)  // 0 - regular baud rate, 1 - double baud rate
 /****** Register Bit Settings *****/
@@ -75,20 +78,14 @@ void UART_Init(uint32_t Baud_Rate)
 
 void UART_transmit(char c)
 {
-	uint8_t status;    
-    status=UCSR1B;
-    if(0!=(TX_enable&status))
-    {
-	  do
-	  {
-		  status=(UCSR1A&(UDRE_Bit));
-	  } while ((status & (1 << UDRE))!=(1 << UDRE));
+	while (!(UCSR1A & (1 << UDRE1))) { }
+    UDR1 = c;
 }
 
-void uart_print(char string_name[])
+void uart_print(const char string_name[])
 {
 	char temp8;
-	uint8_t index;
+	uint16_t index;
 	temp8=string_name[0];
     index=0;
 	while (temp8!=0)
