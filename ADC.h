@@ -30,7 +30,7 @@ void ADC_Init(void);
 *
 *   Caution: Does not check the for valid input parameters
 ***************************************************************/
-void ADC_Read(uint16_t *recvd_val, uint8_t channel);
+uint16_t ADC_Read(uint8_t channel);
 
 #endif
 

@@ -78,7 +78,7 @@ void UART_Init(uint32_t Baud_Rate)
 
 void UART_transmit(char c)
 {
-	while (!(UCSR1A & (1 << UDRE1))) { }
+	while (!(UCSR1A & (1 << 5))) { } // bit 5 = UDRE, transmit buffer empty
     UDR1 = c;
 }
 

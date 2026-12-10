@@ -33,11 +33,12 @@ uint16_t ADC_Read(uint8_t channel)
     return ADC;                                         // Read 10-bit result (ADCL then ADCH)
 }
 
-Direction joystick_read()
+// Current joystick position, with no repeat protection
+static Direction read_raw(void)
 {
     uint16_t adc_x, adc_y;
-    ADC_Read(&adc_x, CHANNEL_X);
-    ADC_Read(&adc_y, CHANNEL_Y);
+    adc_x = ADC_Read(CHANNEL_X);
+    adc_y = ADC_Read(CHANNEL_Y);
     if (adc_x > DEADZONE_HIGH)
     {
           return DIR_RIGHT;
@@ -55,4 +56,23 @@ Direction joystick_read()
          return DIR_DOWN;
     }
     return DIR_NONE;
+}
+
+// Returns one direction per push, then DIR_NONE until the stick is re-centered
+Direction joystick_read(void)
+{
+    static uint8_t ready = 1;
+    Direction d = read_raw();
+
+    if (d == DIR_NONE)
+    {
+        ready = 1;
+        return DIR_NONE;
+    }
+    if (!ready)
+    {
+        return DIR_NONE;
+    }
+    ready = 0;
+    return d;
 }

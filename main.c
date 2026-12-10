@@ -89,7 +89,7 @@ void uart_off(void) {
 
 void uart_on(void) {
     PORTD |= (1 << PD2) | (1 << PD3); // LEDs off, TX line idles high
-    UCSR1B = (1 << RXEN1) | (1 << TXEN1); // UART takes PD2/PD3 back
+    UCSR1B = (1 << 4) | (1 << 3); // RX enable (bit 4), TX enable (bit 3): UART takes PD2/PD3 back
     _delay_ms(5); // let the line settle before printing
 }
 
