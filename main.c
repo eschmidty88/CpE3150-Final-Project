@@ -24,6 +24,7 @@ void      beep_invalid(void);
 void      feedback_win(void); // LED0->LED3 in sequence + 3 beeps
 void      feedback_loss(void); // blink all LEDs + long beep
 volatile uint8_t seconds_left; // decremented once per second by timer ISR
+volatile uint16_t ms_count = 0;
 
 // Game State
 typedef enum {
@@ -48,7 +49,7 @@ const char maze_template[ROWS][COLS + 1] = {
 	"############"
 };
 
-char maze[ROWS][COLS + 1]; // working copy, reset each game
+char maze[ROWS][COLS + 1]; // working copy tha resets each game
 uint8_t player_r, player_c;
 uint16_t moves;
 uint8_t time_limit = 60; // default Medium
@@ -57,10 +58,31 @@ uint16_t best_moves = 0; // 0 = no high score yet
 // INPUT: switches on PA0-PA4
 void switches_init(void)
 {
-	DDRA  &= ~((1<<PINA0) | (1<<PINA1) | (1<<PINA2) | (1<<PINA3) | (1<<PINA4)); // inputs
-	PORTA |=  ((1<<PINA0) | (1<<PINA1) | (1<<PINA2) | (1<<PINA3) | (1<<PINA4)); // pull-ups
+	DDRA  &= ~((1<<PA0) | (1<<PA1) | (1<<PA2) | (1<<PA3) | (1<<PA4)); // inputs
+	PORTA |=  ((1<<PA0) | (1<<PA1) | (1<<PA2) | (1<<PA3) | (1<<PA4)); // pull-ups
+    DDRD |= 0xFF; // LEDS set to output
+    DDRE |= (1<<PE5); 
+    DDRE |= ((1 << PE4)); // Buzzer set to output
 }
 
+// Timer init
+void timer0_init(void){
+	TCCR0A = 0;
+	TCCR0B = 0;
+	TCCR0A |= (1 << WGM01);
+	TCCR0B |= (1 << CS01) | (1 << CS00);
+	TCNT0 = 0;
+	OCR0A = 249; // 1 ms 
+	TIMSK0 |= (1 << OCIE0A);
+	sei();
+}
+
+ISR(TIMER0_COMPA_vect){
+    if(++ms_count >= 1000){
+        ms_count = 0;
+        if (seconds_left > 0) seconds_left--;
+    }
+}
 
 unsigned char Buttons_read(void){
 	return (unsigned char)(~PINA) & 0x1F;   // PA0-PA4: bits 0-4
@@ -240,8 +262,14 @@ State do_playing(void)
 	seconds_left = time_limit;
 	load_maze();
 	print_maze();
-
-	while (1) {
+   
+	
+    cli(); 
+    ms_count = 0;
+    seconds_left = time_limit; 
+    timer0_init();
+    
+    while (1) {
 		if (seconds_left == 0) {
 			return ST_LOSS;
 		}
@@ -261,21 +289,50 @@ State do_playing(void)
 	}
 }
 
-// TODO: feedback_win(), print moves/time, update best_moves,
-//       then 1 = play again (ST_PLAYING), 2 = menu (ST_MENU).
+// Win feedback
 State do_win(void)
 {
-	return ST_MENU;
+	uint8_t time_taken = time_limit - seconds_left;
+    char buf[48];
+    
+    feedback_win();
+   
+    uart_print("===== YOU WIN! =====\n");
+    snprintf(buf, sizeof(buf), "Moves %u\nTime: %u s\n", (unsigned)moves, (unsigned)time_taken);
+    uart_print(buf);
+
+    if (best_moves == 0 || moves < best_moves){
+        best_moves = moves;
+        uart_print("New high score!\n");
+    }
+
+    uart_print("\n1. Play Again\n2. Menu\n");
+    while(1){
+        switch (switch_wait()){
+            case 1: return ST_PLAYING;
+            case 2: return ST_MENU;
+            default: break;
+        }
+    }
 }
 
-// TODO: feedback_loss(), print "Time's up!",
-//       then 1 = play again (ST_PLAYING), 2 = menu (ST_MENU).
+// Loss feedback
 State do_loss(void)
 {
-	return ST_MENU;
+	feedback_loss();
+
+    uart_print("===== TIME'S UP! =====\n");
+
+    uart_print("\n1. Play again\n2. Menu\n");
+    while(1){
+        switch (switch_wait()){
+            case 1: return ST_PLAYING;
+            case 2: return ST_MENU;
+            default: break;
+        }
+    }
 }
 
-// MAIN
 int main(void)
 {
     UART_Init();
@@ -302,13 +359,74 @@ int main(void)
 }
 
 
-void beep_move(void) { }
-void beep_invalid(void) { }
-void feedback_win(void) { }
-void feedback_loss(void) { }
+void beep_move(void) {
+    // Valid Beep
+    for (uint16_t i = 0; i < 100; i++){
+        PORTE |= (1<<PE4);
+        _delay_us(500);
+        PORTE &= ~(1<<PE4);
+        _delay_us(500);
+    }
+}
+void beep_invalid(void) {
+    // Invalid beep
+    for (uint16_t i = 0; i < 150; i++){
+        PORT |= (1<<PE4);
+        _delay_us(700);
+        PORTE &= ~(1<<PE4);
+        _delay_us(700);
+    }
+}
+void feedback_win(void) {
+    // 3 Short beats
+    for (uint8_t i = 0; i < 3; i++){
+        for (uint16_t i = 0; i < 100; i++){
+            PORTE |= (1<<PE4);
+            _delay_us(500);
+            PORTE &= ~(1<<PE4);
+            _delay_us(500);
+        }
+    }
 
+    // LED Sequence
+    PORTD &= ~(1 << PD0);
+    _delay_ms(500);
+    PORTD |= (1 << PD0);
+    _delay_ms(500);
 
+    PORTD &= ~(1 << PD1);
+    _delay_ms(500);
+    PORTD |= (1 << PD1);
+    _delay_ms(500);
 
+    PORTD &= ~(1 << PD2);
+    _delay_ms(500);
+    PORTD |= (1 << PD2);
+    _delay_ms(500);
+
+    PORTD &= ~(1 << PD3);
+    _delay_ms(500);
+    PORTD |= (1 << PD3);
+    _delay_ms(500);
+}
+void feedback_loss(void) {
+    // Long beep
+    for (uint16_t i = 0; i < 1000; i++){
+        PORT |= (1<<PE4);
+        _delay_us(700);
+        PORTE &= ~(1<<PE4);
+        _delay_us(700);
+    }
+
+    // Flash all LEDS
+    for (uint16_t; i=0; i < 1000; i++){
+        PORTD = 0x00;
+        PORTE &= ~(1 << PE5);
+        _delay_ms(500);
+        PORTD = 0xFF;
+        PORTE |= (1 << PE5); 
+    }
+}
 
 
 
