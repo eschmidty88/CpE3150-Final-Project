@@ -30,7 +30,6 @@
 #define Eight_Data_Bits (3<<1)
 #define Nine_Data_Bits_C (3<<1)
 
-
 /**************************************************************
 *   UART_init
 *   Inputs: pointer to a UART struct,
@@ -44,27 +43,21 @@
 *
 *   Caution: Does not check the for valid input parameters
 ***************************************************************/
-UART_STATUS_t UART_init (volatile UART_t * UART_addr, uint32_t Baud_Rate)
+void UART_Init(uint32_t Baud_Rate)
 {
 	uint16_t Baud_Rate_Reload;
-    
-    UART_STATUS_t return_value=UART_NOT_READY;
-    
-    (UART_addr->UCSRB) = 0; // Disable UART before initialization
-    
+	UCSR1B = 0;	
+	
 	Baud_Rate_Reload = (uint16_t)((((F_CPU/OSC_DIV)+(4UL*(2-U2X_VALUE)*Baud_Rate))/(8UL*(2-U2X_VALUE)*Baud_Rate))-1);
-    if(0x00U!=Baud_Rate_Reload)
-    {
-        (UART_addr->UBBRH) = (Baud_Rate_Reload / 256);
-	    (UART_addr->UBBRL) = (Baud_Rate_Reload % 256);
+	if(0x00U!=Baud_Rate_Reload)
+	{
+		UBRR1H = (Baud_Rate_Reload / 256);
+		UBRR1L = (Baud_Rate_Reload % 256);
 		
-	    (UART_addr->UCSRA) = U2X_VALUE<<U2X_shift;
-	    (UART_addr->UCSRC) = Asynchronous|No_Parity|One_Stop_Bit|Eight_Data_Bits;
-	    (UART_addr->UCSRB) = RX_enable|TX_enable;
-        
-        return_value=UART_NO_ERRORS;
-    }
-    return return_value;
+		UCSR1A = U2X_VALUE<<U2X_shift;
+		UCSR1C = Asynchronous|No_Parity|One_Stop_Bit|Eight_Data_Bits;
+		UCSR1B = RX_enable|TX_enable;
+	}
 }
 
 /**************************************************************
@@ -80,124 +73,29 @@ UART_STATUS_t UART_init (volatile UART_t * UART_addr, uint32_t Baud_Rate)
 *   Caution: Will not transmit if TXEN is not set in UART_init
 ***************************************************************/
 
-UART_STATUS_t UART_transmit(volatile UART_t * UART_addr, char c)
+void UART_transmit(char c)
 {
-	uint8_t status;
-	uint16_t timeout;
-    UART_STATUS_t error_flag;
-	timeout=0;
-    status=(UART_addr->UCSRB);
+	uint8_t status;    
+    status=UCSR1B;
     if(0!=(TX_enable&status))
     {
 	  do
 	  {
-		  status=(UART_addr->UCSRA);
-		  timeout++;
-	  } while (((status & (1 << UDRE))!=(1 << UDRE))&&(timeout!=0));
-	  if(0==timeout)
-	  {
-		  error_flag=UART_TX_TIMEOUT;
-	  }
-	  else
-	  {
-		  (UART_addr->UDR) = c;
-		  error_flag=UART_NO_ERRORS;
-	  }
-    }
-    else
-    {
-        error_flag=UART_NOT_READY;
-    }
-	return error_flag;
+		  status=(UCSR1A&(UDRE_Bit));
+	  } while ((status & (1 << UDRE))!=(1 << UDRE));
 }
 
-/**************************************************************
-*   UART_receive
-*   Inputs: pointer to a UART struct,
-*           pointer to a variable to store the received value
-*   Output: Returns the status of the UART: UART_STATUS_t
-**************************************************************
-*   Function: Waits for the Received Char bit (RXC)
-*             to be set and then reads the char from
-*             the data register (UDR).
-*
-*   Caution: Will not receive if RXEN is not set in UART_init
-*            Waits forever until a value is received
-***************************************************************/
-UART_STATUS_t UART_receive(volatile UART_t * UART_addr, char *rcv_value)
+void uart_print(char string_name[])
 {
-	uint8_t status;
-    UART_STATUS_t return_value;
-    status=(UART_addr->UCSRB);
-    if(0!=(RX_enable&status))
-    {
-	  do 
-	  {
-		  status=(UART_addr->UCSRA);
-	  } while ((status & (1 << RXC))!=(1 << RXC));
-      *rcv_value=UART_addr->UDR;
-	  return_value=UART_GOOD_DATA;
-	  if((status & (1<<FE))==(1<<FE))
-	  {
-			return_value|=FRAME_ERROR;
-	  }
-	  if((status & (1<<DOR))==(1<<DOR))
-	  {
-			return_value|=OVERRUN_ERROR;
-	  }
-	  if((status & (1<<UPE))==(1<<UPE))
-	  {
-			return_value|=PARITY_ERROR;
-	  }
-    }
-    else
-    {
-        return_value = UART_NOT_READY;
-    }
-    return return_value;
-}
-
-/**************************************************************
-*   UART_receive_nb
-*   Inputs: pointer to a UART struct,
-*           pointer to a variable for the received char
-*   Output: Returns the status of the UART: UART_STATUS_t
-*           Possible values that indicate:
-*           NO_DATA, GOOD_DATA, PARITY_ERROR, FRAME_ERROR, and OVERRUN_ERROR
-*          
-**************************************************************
-*   Function: Waits for the Received Char bit (RXC)
-*             to be set and then reads the char from
-*             the data register (UDR).
-*             The error bits are checked and error bits will be
-*             set in the return
-*
-*   Caution: Will not receive if RXEN is not set in UART_init
-*            The return value of UART_NOT_READY is returned           
-* 
-***************************************************************/
-
-uint8_t UART_receive_nb(volatile UART_t * UART_addr, char *rcv_value)
-{
-	uint8_t status, return_value;
-	return_value=UART_NO_DATA;
-	status=(UART_addr->UCSRA);
-	if((status & (1 << RXC))==(1 << RXC))
+	char temp8;
+	uint8_t index;
+	temp8=string_name[0];
+    index=0;
+	while (temp8!=0)
 	{
-		*rcv_value=UART_addr->UDR;
-		return_value=UART_GOOD_DATA;
-		if((status & (1<<FE))==(1<<FE))
-		{
-			return_value|=FRAME_ERROR;
-		}
-		if((status & (1<<DOR))==(1<<DOR))
-		{
-			return_value|=OVERRUN_ERROR;
-		}
-		if((status & (1<<UPE))==(1<<UPE))
-		{
-			return_value|=PARITY_ERROR;
-		}
+		UART_transmit(temp8);
+		index++;
+		temp8=string_name[index];
 	}
-	return return_value;  // return the value in the receive buffer
 }
+
