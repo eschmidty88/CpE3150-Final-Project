@@ -24,20 +24,13 @@ void ADC_Init(void)
   ADMUX |= (1<<REFS0); //Use AVcc
 }
 
-void ADC_Read(uint16_t *recvd_val, uint8_t channel)
+uint16_t ADC_Read(uint8_t channel)
 {
-  uint8_t status;
-  uint16_t timeout;
-  ADMUX = (ADMUX & ~MUX_MASK) | (channel & MUX_MASK);
-  ADCSRA |= (1 << ADSC);
-  timeout = 0;
-  do
-  {
-    status = ADCSRA;
-    timeout++;
-  }while(((status&ADIF_bit)==0)&&(timeout!=0));
-  ADCSRA = (ADCSRA & ~((1 << ADIF) | (1 << ADSC))) | (1 << ADIF);
-  *recvd_val = ADC;
+    uint16_t timeout = 0;
+    ADMUX = (ADMUX & ~MUX_MASK) | (channel & MUX_MASK);
+    ADCSRA |= (1 << ADSC);                              // Start single conversion
+    while ((ADCSRA & (1 << ADSC)) && (++timeout != 0));
+    return ADC;                                         // Read 10-bit result (ADCL then ADCH)
 }
 
 Direction joystick_read()
