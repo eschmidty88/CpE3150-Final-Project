@@ -8,6 +8,8 @@
 #include "UART.h"
 #include "ADC.h"
 
+//TODO uart_print() = whatever uart function
+// Buzzer PE4
 
 uint16_t ADC_val;
 
@@ -16,12 +18,12 @@ typedef enum { DIR_NONE, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT } Direction;
 
 // Interface functions
 void      uart_print(const char *s);
-Direction joystick_read(void);       // one direction per push
+Direction joystick_read(void); // one direction per push
 void      beep_move(void);
 void      beep_invalid(void);
-void      feedback_win(void);        // LED0->LED3 in sequence + 3 beeps
-void      feedback_loss(void);       // blink all LEDs + long beep
-volatile uint8_t seconds_left;       // decremented once per second by timer ISR
+void      feedback_win(void); // LED0->LED3 in sequence + 3 beeps
+void      feedback_loss(void); // blink all LEDs + long beep
+volatile uint8_t seconds_left; // decremented once per second by timer ISR
 
 // Game State
 typedef enum {
@@ -46,7 +48,7 @@ const char maze_template[ROWS][COLS + 1] = {
 	"############"
 };
 
-char    maze[ROWS][COLS + 1]; // working copy, reset each game
+char maze[ROWS][COLS + 1]; // working copy, reset each game
 uint8_t player_r, player_c;
 uint16_t moves;
 uint8_t time_limit = 60; // default Medium
@@ -111,7 +113,7 @@ void print_maze(void)
 	char buf[32];
 
 	for (uint8_t r = 0; r < ROWS; r++) {
-		uart_print(maze[r]);
+		uart_print(maze[r]); 
 		uart_print("\n");
 	}
 
@@ -279,51 +281,32 @@ int main(void)
     UART_Init();
     ADC_Init();
     switches_init();
-	// TODO (teammate): uart_init(), joystick/ADC init, timer init, LED/buzzer init
 	sei();
 
 	State state = ST_MENU;
 
 	while (1) {
 		switch (state) {
-			case ST_MENU:         state = do_menu();         break;
+			case ST_MENU: state = do_menu(); break;
 			case ST_INSTRUCTIONS: state = do_instructions(); break;
-			case ST_DIFFICULTY:   state = do_difficulty();   break;
-			case ST_HIGHSCORE:    state = do_highscore();    break;
-			case ST_PLAYING:      state = do_playing();      break;
-			case ST_WIN:          state = do_win();          break;
-			case ST_LOSS:         state = do_loss();         break;
+			case ST_DIFFICULTY: state = do_difficulty(); break;
+			case ST_HIGHSCORE: state = do_highscore(); break;
+			case ST_PLAYING:  state = do_playing(); break;
+			case ST_WIN: state = do_win(); break;
+			case ST_LOSS: state = do_loss(); break;
 			case ST_EXIT:
 				uart_print("Goodbye!\n");
-				while (1) { }   // halt
+				while (1) { }   //halt
 		}
 	}
 }
 
-// STUBS 
-void uart_print(const char *s) { (void)s; }   // breakpoint here to see output
 
-// Scripted moves for simulator testing: edit to try walls, wins, etc.
-static const Direction test_moves[] = {
-	DIR_LEFT,                        // into a wall (invalid)
-	DIR_RIGHT, DIR_RIGHT, DIR_RIGHT, // valid moves
-	DIR_NONE
-};
-static uint8_t test_idx = 0;
-
-Direction joystick_read(void)
-{
-	Direction d = test_moves[test_idx];
-	if (d != DIR_NONE) {
-		test_idx++;
-	}
-	return d;
-}
-
-void beep_move(void)     { }
-void beep_invalid(void)  { }
-void feedback_win(void)  { }
+void beep_move(void) { }
+void beep_invalid(void) { }
+void feedback_win(void) { }
 void feedback_loss(void) { }
+
 
 
 
