@@ -1,10 +1,35 @@
+#ifndef  _UART_H
+#define  _UART_H
 
-void ADC_Init(void)
-{
-  ADC_DDR = 0x00;
-  ADC_PORT = 0x00;
-  ADCSRA |= (1<<ADEN)|(1<<ADPS2)|(1<<ADPS1)|(1<<ADPS0); //ADC prescaler = 128 , ADC Enabled
-  ADMUX |= (1<<REFS0); //Use AVcc
-}
+/**************************************************************
+*   UART_init
+*   Inputs: pointer to a UART struct,
+*           baud rate value as a 32-bit integer
+*   Output: Returns the status of the UART: UART_STATUS_t
+**************************************************************
+*   Function: Sets the UART registers as defined in the source code
+*             These can be changed using the defined constants
+*                for each register
+*             Calculates and sets the baud rate reload register
+*
+*   Caution: Does not check the for valid input parameters
+***************************************************************/
+void ADC_Init(void);
 
-void ADC_Read(uint16_t *recvd_val, uint8_t channel)
+/**************************************************************
+*   UART_init
+*   Inputs: pointer to a UART struct,
+*           baud rate value as a 32-bit integer
+*   Output: Returns the status of the UART: UART_STATUS_t
+**************************************************************
+*   Function: Sets the UART registers as defined in the source code
+*             These can be changed using the defined constants
+*                for each register
+*             Calculates and sets the baud rate reload register
+*
+*   Caution: Does not check the for valid input parameters
+***************************************************************/
+void ADC_Read(uint16_t *recvd_val, uint8_t channel);
+
+#endif
+
