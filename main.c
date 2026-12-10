@@ -5,6 +5,11 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <inttypes.h>
+#include "UART.h"
+#include "ADC.h"
+
+
+uint16_t ADC_val;
 
 // Direction enum
 typedef enum { DIR_NONE, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT } Direction;
@@ -271,7 +276,9 @@ State do_loss(void)
 // MAIN
 int main(void)
 {
-	switches_init();
+    UART_Init();
+    ADC_Init();
+    switches_init();
 	// TODO (teammate): uart_init(), joystick/ADC init, timer init, LED/buzzer init
 	sei();
 
@@ -317,3 +324,8 @@ void beep_move(void)     { }
 void beep_invalid(void)  { }
 void feedback_win(void)  { }
 void feedback_loss(void) { }
+
+
+
+
+
