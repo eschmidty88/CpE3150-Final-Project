@@ -13,8 +13,8 @@
 
 #define CHANNEL_X  6         // PA6 (ADC6)
 #define CHANNEL_Y  7         // PA7 (ADC7)
-#define DEADZONE_LOW   200
-#define DEADZONE_HIGH  475
+#define DEADZONE_LOW   450
+#define DEADZONE_HIGH  600
 
 void ADC_Init(void)
 {

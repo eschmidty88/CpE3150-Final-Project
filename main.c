@@ -388,13 +388,15 @@ void beep_invalid(void) {
 }
 void feedback_win(void) {
     // 3 Short beats
+    _delay_ms(1000);
     for (uint8_t i = 0; i < 3; i++){
         for (uint16_t i = 0; i < 100; i++){
             PORTE |= (1<<PE4);
-            _delay_us(500);
+            _delay_us(300);
             PORTE &= ~(1<<PE4);
-            _delay_us(500);
+            _delay_us(300);
         }
+        
         _delay_ms(100);
     }
 
