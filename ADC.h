@@ -1,5 +1,5 @@
-#ifndef  _UART_H
-#define  _UART_H
+#ifndef  _ADC_H
+#define  _ADC_H
 
 /**************************************************************
 *   UART_init

@@ -7,22 +7,17 @@
 #include <inttypes.h>
 #include "UART.h"
 #include "ADC.h"
-
-//TODO uart_print() = whatever uart function
-// Buzzer PE4
+#include "direction.h"
 
 uint16_t ADC_val;
 
-// Direction enum
-typedef enum { DIR_NONE, DIR_UP, DIR_DOWN, DIR_LEFT, DIR_RIGHT } Direction;
 
 // Interface functions
-void      uart_print(const char *s);
 Direction joystick_read(void); // one direction per push
-void      beep_move(void);
-void      beep_invalid(void);
-void      feedback_win(void); // LED0->LED3 in sequence + 3 beeps
-void      feedback_loss(void); // blink all LEDs + long beep
+void beep_move(void);
+void beep_invalid(void);
+void feedback_win(void); // LED0->LED3 in sequence + 3 beeps
+void feedback_loss(void); // blink all LEDs + long beep
 volatile uint8_t seconds_left; // decremented once per second by timer ISR
 volatile uint16_t ms_count = 0;
 
@@ -60,6 +55,9 @@ void switches_init(void)
 {
 	DDRA  &= ~((1<<PA0) | (1<<PA1) | (1<<PA2) | (1<<PA3) | (1<<PA4)); // inputs
 	PORTA |=  ((1<<PA0) | (1<<PA1) | (1<<PA2) | (1<<PA3) | (1<<PA4)); // pull-ups
+   
+    PORTD = 0xFF; // Start LEDs off
+    PORTE |= (1 << PE5);
     DDRD |= 0xFF; // LEDS set to output
     DDRE |= (1<<PE5); 
     DDRE |= ((1 << PE4)); // Buzzer set to output
@@ -115,7 +113,7 @@ int8_t switch_wait(void)
 	return s;
 }
 
-// MAZE
+// Maze
 void load_maze(void)
 {
 	for (uint8_t r = 0; r < ROWS; r++) {
@@ -419,12 +417,13 @@ void feedback_loss(void) {
     }
 
     // Flash all LEDS
-    for (uint16_t; i=0; i < 1000; i++){
+    for (uint8_t i = 0; i < 5; i++) {
         PORTD = 0x00;
         PORTE &= ~(1 << PE5);
-        _delay_ms(500);
+        _delay_ms(250);
         PORTD = 0xFF;
-        PORTE |= (1 << PE5); 
+        PORTE |= (1 << PE5);
+        _delay_ms(250);
     }
 }
 
