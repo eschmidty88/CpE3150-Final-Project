@@ -220,8 +220,30 @@ State do_menu(void)
 State do_instructions(void)
 {
 	uart_print("===== INSTRUCTIONS =====\n"
-				"blah blah blah\n"
-				"\nPress any button to return to the menu.\n");
+				"Goal: Move the player (you) to the treasure before time runs out!\n"
+                "\n"
+                "Key:\n"
+                "  # wall\n"
+                "  . open space\n"
+                "  P player\n"
+                "  T treasure\n"
+                "\n"
+                "Controls:\n"
+                "  - Use the joystick to move up, down, left or right\n"
+                "    moving one space at a time\n"
+                "  - Use buttons (SW1-SW4 and SW6) to pick menu options\n"
+                "\n"
+                "Rules:\n"
+                "  - Time limit: Easy 90 s, Medium 60 s, Hard 30 s\n"
+                "    Change in the difficulty menu\n"
+                "  - Moving into a wall triggers a low pitch beep and\n"
+                "    and means the move was blocked\n"
+                "  - Only valid moves count towards the move count\n"
+                "  - Win by reaching T. Reaching T in the fewest\n"
+                "    moves sets the high score\n"
+                "  - Lose when the timer reaches 0\n"
+				"\n"
+                "Press any button to return to the menu.\n");
 				
 	switch_wait();
 	return ST_MENU;
